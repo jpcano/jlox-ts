@@ -9,6 +9,25 @@ export class Scanner {
     private current: number = 0;
     private line: number = 1;
 
+    private static keywords: { [key: string]: TT } = {
+        "and": TT.AND,
+        "class": TT.CLASS,
+        "else": TT.ELSE,
+        "false": TT.FALSE,
+        "for": TT.FOR,
+        "fun": TT.FUN,
+        "if": TT.IF,
+        "nil": TT.NIL,
+        "or": TT.OR,
+        "print": TT.PRINT,
+        "return": TT.RETURN,
+        "super": TT.SUPER,
+        "this": TT.THIS,
+        "true": TT.TRUE,
+        "var": TT.VAR,
+        "while": TT.WHILE
+    };
+
     constructor(source: string) {
         this.source = source;
     }
@@ -68,6 +87,8 @@ export class Scanner {
             default:
                 if (this.isDigit(c)) {
                     this.number();
+                } else if (this.isAlpha(c)) {
+                    this.identifier();
                 } else {
                     Lox.error(this.line, "Unexpected character.");
                 }
@@ -143,5 +164,23 @@ export class Scanner {
     private peekNext(): string {
         if (this.current + 1 >= this.source.length) return '\0';
         return this.source[this.current + 1];
+    }
+
+    private identifier(): void {
+        while (this.isAlphaNumeric(this.peek())) this.advance();
+
+        const text: string = this.source.substring(this.start, this.current);
+        if (text in Scanner.keywords)
+            this.addToken(Scanner.keywords[text]);
+        else
+            this.addToken(TT.IDENTIFIER);
+    }
+
+    private isAlpha(c: string): boolean {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+    }
+
+    private isAlphaNumeric(c: string): boolean {
+        return this.isAlpha(c) || this.isDigit(c);
     }
 }
